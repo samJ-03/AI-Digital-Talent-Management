@@ -60,6 +60,10 @@ class AutomationReadiness:
     def _mail_ready(self,session,dependencies=None):
         """在锁定的当前配置中筛选激活项，避免SQL条件回到旧快照。"""
         rows=[row for row in dependencies.mail_configs if row.state=='active'] if dependencies is not None else list(session.scalars(select(MailConfig).where(MailConfig.state=='active')))
+        return self.mail_ready(rows)
+
+    def mail_ready(self,rows):
+        """Validate the explicitly selected active SMTP configuration without network I/O."""
         if len(rows)!=1 or self.settings is None: return False
         row=rows[0]
         try:
@@ -90,7 +94,7 @@ class AutomationReadiness:
             and paper.department_id==job.department_id and paper_version.duration_minutes>0 and items
             and sum((item.max_score for item in items),Decimal(0))==paper_version.total_score and paper_version.total_score>0)
         if not valid_paper: reasons.append('PAPER_NOT_PUBLISHED')
-        tasks=['extract','profile','match','embedding']
+        tasks=['extract','profile','match']
         if any(item.question_type=='short_answer' for item in items): tasks.append('grade')
         if not all(self._model_ready(session,task,dependencies) for task in tasks): reasons.append('MODEL_UNAVAILABLE')
         if not self._mail_ready(session,dependencies): reasons.append('MAIL_NOT_VERIFIED')

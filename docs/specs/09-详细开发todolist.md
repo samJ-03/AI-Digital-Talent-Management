@@ -38,17 +38,17 @@
 |T20|已验证，保留可选|[真实Milvus语义检索后端](../SEMANTIC_SEARCH_AND_MATCH_CONTRACT.md)；高级界面/rerank不阻塞一期，Milvus非核心匹配依赖|
 |T21|已验证|[证据匹配/服务端加权/租约提交](../SEMANTIC_SEARCH_AND_MATCH_CONTRACT.md)；直接消费冻结履历与岗位，不依赖语义找人|
 
-已完成内容的本轮修正：单次生成使用薄执行器而非构建单节点图；公开最少跨领域接口；wire字段按05统一；真实状态/文件归属与代码核对。结果见本轮验收记录，不能据此把T22以后勾选。
+已完成内容的本轮修正：单次生成使用薄执行器而非构建单节点图；公开最少跨领域接口；wire字段按05统一；真实状态/文件归属与代码核对。结果见本轮验收记录，后续任务仅凭实际验证标记。
 
 ## 3. 剩余核心顺序与最小操作入口
 
-立即下一业务任务是T22。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
+立即下一业务任务是T23。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
 
 |任务|状态|真实依赖|交付|
 |---|---|---|---|
 |T38a|本轮建立基础|现行已实现API|OpenAPI导出与manifest检查，未实现/二期明确标识|
 |T28a/T29a|待做|T05/T11/T12/T14～T19|基本账号/岗位/人才查询、登录、岗位/试卷准备、导入/评估页面|
-|T22|待做|T19/T21/T11/T10|资格门、唯一考次、冻结邀请与通知/Outbox|
+|T22|已验证|T19/T21/T11/T10|资格门、唯一考次、冻结邀请与通知/Outbox|
 |T23|待做|T22/T10/T06|真实Mailpit投递、unknown与显式重发|
 |T24/T25|待做|T23/T11/T06|候选人核验、服务端计时/保存/统一交卷|
 |T28b/T29b|待做|对应T22～T25产物|考次读取、邀请操作、候选人考试页面|
@@ -78,9 +78,9 @@ G1初次部署允许受控CLI创建管理员、合成示范资料和发布模型
 |application.evaluate|EvaluationService|EvaluationHandler|evaluation:run_id；旧结果不推进当前|
 |evaluation.match.requested|粗筛通过/人工继续|MatchDispatch→MatchHandler|application-match:run_id；按实际模型与来源复验|
 |profile.index（可选）|IndexRecovery|ProfileIndexHandler|模型代际+profile/hash；不阻塞一期匹配|
-|invite.scan（T22待接）|岗位开关false→true|T22邀请消费者|只扫描从未邀考首次auto_allowed；不能复活revoked|
-|invitation.evaluate.requested（T22待加）|T21有效当前匹配finalize同事务|T22邀请消费者|每run唯一；T22需Modify match_service.py生产此事件|
-|notification.send（T22/T23待接）|邀考/验证码命令|通知处理器|同事务enqueue固定引用；SMTP未知不自动盲发|
+|invite.scan|岗位开关false→true|T22邀请消费者|只扫描从未邀考首次auto_allowed；不能复活revoked|
+|invitation.evaluate.requested|T21有效当前匹配finalize同事务|T22邀请消费者|每run唯一；只对有效当前首次自动评估产出|
+|notification.send（待T23实际投递）|邀考/验证码命令|通知处理器|同事务enqueue固定引用；SMTP未知不自动盲发|
 |exam.grade（T25/T26待接）|统一submit_once|评分处理器|attempt+submission_revision；只首次交卷排队|
 
 恢复扫描只做本领域前提恢复；runtime负责交付/租约，不作招聘判断。T30不新增resume_pipeline万能入口。
@@ -107,7 +107,7 @@ InvitationService.issue(self, actor: ActorContext, application_id: int, cmd: Inv
 InvitationService.issue_automatic(self, run_id: int) -> AttemptView | None
 InvitationService.new_round(self, actor: ActorContext, application_id: int, cmd: NewRoundRequest) -> AttemptView
 InvitationService.revoke(self, actor: ActorContext, attempt_id: int, reason: str, expected_version: int) -> AttemptView
-InvitationService.scan_pending(self, job_id: int, limit: int) -> int
+InvitationDispatch.consume_due(self, limit: int = 20) -> int
 ~~~
 
 **类型与规则：** InvitationSnapshot={job_state,automation,email_valid,duplicate_clear,screening,match,paper_state,application_stage,invitation_mode,existing_attempt}; EligibilityResult={allowed,reasons}; InvitationRequest={evaluation_run_id,reason,manual_override?}; NewRoundRequest={paper_version_id,evaluation_run_id,reason}。同一canonical主应聘锁＋application/round唯一。
@@ -117,14 +117,16 @@ InvitationService.scan_pending(self, job_id: int, limit: int) -> int
 
 **必须通过的失败/竞争场景：**
 
-- [ ] test_all_gates_required：任一前提失败不创建考次/外发事件。
-- [ ] test_two_workers_one_attempt：并发自动触发只一考次。
-- [ ] test_reassessment_manual_only：manual_only不得自动issue。
-- [ ] test_manual_override_requires_reason：只覆盖业务筛选，不绕邮箱/卷/岗位。
-- [ ] test_new_round_no_active_attempt：活动考次不能再开一轮。
-- [ ] test_enable_later_scans_only_never_invited：关开切换只处理未邀考首次评估，不复活撤销或重评。
+- [x] test_all_gates_required：任一前提失败不创建考次/外发事件。
+- [x] test_two_workers_one_attempt：并发自动触发只一考次。
+- [x] test_reassessment_manual_only：manual_only不得自动issue。
+- [x] test_manual_override_requires_reason：只覆盖业务筛选，不绕邮箱/卷/岗位。
+- [x] test_new_round_no_active_attempt：活动考次不能再开一轮。
+- [x] test_enable_later_scans_only_never_invited：关开切换只处理未邀考首次评估，不复活撤销或重评。
 
 **验证：** `python scripts/compose.py exec -T api python -m pytest tests/integration/test_invitation_eligibility.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t22-verification.md。
+
+T22 完成说明：考次及通知待发记录已验证；实际发信和重发归 T23。
 
 ### T23 邮件投递、未知结果与重发
 
@@ -418,4 +420,4 @@ Linux把%CD%改为$PWD。容器源码只读、schema经stdout由宿主保存，�
 1. 读AGENTS→当前handoff→本计划当前任务→对应实施契约与实际代码；检查Git未提交修改。仅被采用的原型业务进入一期。
 2. 01管业务与期次，03管模块/事务/事件，04管数据语义，05管wire契约与manifest，06管准入准出；10管真实目录。DATABASE由ORM生成，OpenAPI由实际应用导出，不手工复制三份字段字典。
 3. 计划源在用户指定Obsidian开发计划目录，仓库09为同步副本（仅相对链接不同）；不再独立追加另一套进度。外层续接和阅读入口只链接当前仓库文档。旧计划和旧检查点归档，不删历史证据。
-4. 当前实施阶段尚未完成T22及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。
+4. 当前实施阶段尚未完成T23及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。

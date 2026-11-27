@@ -725,6 +725,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{application_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue
+         * @description API-059: prepare a single attempt and its delivery request.
+         */
+        post: operations["issue_api_v1_applications__application_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exam-attempts/{attempt_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke
+         * @description API-062: revoke a link using the HR-visible row version.
+         */
+        post: operations["revoke_api_v1_exam_attempts__attempt_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}/exam-rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Round
+         * @description API-063: record an explicit new exam round without replacing history.
+         */
+        post: operations["new_round_api_v1_applications__application_id__exam_rounds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -1116,6 +1176,22 @@ export interface components {
              * @constant
              */
             source: "talent_pool";
+        };
+        /** ApiEnvelope[AttemptView] */
+        ApiEnvelope_AttemptView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["AttemptView"];
+            /** Request Id */
+            request_id: string;
         };
         /** ApiEnvelope[AutomationView] */
         ApiEnvelope_AutomationView_: {
@@ -1643,6 +1719,47 @@ export interface components {
             task_ids: string[];
         };
         /**
+         * AttemptView
+         * @description Authorized exam projection without token or encrypted payload.
+         */
+        AttemptView: {
+            /** Id */
+            id: string;
+            /** Application Id */
+            application_id: string;
+            /** Round No */
+            round_no: number;
+            /** Evaluation Run Id */
+            evaluation_run_id: string;
+            /** Paper Version Id */
+            paper_version_id: string;
+            /** Email Snapshot */
+            email_snapshot: string;
+            /** Invite Status */
+            invite_status: string;
+            /** State */
+            state: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+            /** Started At */
+            started_at: string | null;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Objective Score */
+            objective_score: string | null;
+            /** Current Score Report */
+            current_score_report: string | null;
+            /** Version */
+            version: number;
+            /** Notification Id */
+            notification_id: string | null;
+            /** Notification Status */
+            notification_status: string | null;
+        };
+        /**
          * AuthorizedApplicationView
          * @description 按当前岗位权限动态返回，永不写入共享画像或向量。
          */
@@ -1979,6 +2096,21 @@ export interface components {
             resume_version_id: string | null;
         };
         /**
+         * InvitationRequest
+         * @description Invite against the caller's expected current evaluation.
+         */
+        InvitationRequest: {
+            /** Reason */
+            reason: string;
+            /** Evaluation Run Id */
+            evaluation_run_id: number;
+            /**
+             * Manual Override
+             * @default false
+             */
+            manual_override: boolean;
+        };
+        /**
          * JobCreate
          * @description 创建岗位元数据；状态和自动邀请开关由服务端初始化。
          */
@@ -2265,6 +2397,18 @@ export interface components {
             secret?: string | null;
             /** Embedding Dimension */
             embedding_dimension?: (64 | 128 | 256 | 512 | 768 | 1024) | null;
+        };
+        /**
+         * NewRoundRequest
+         * @description Explicitly choose a published paper for a subsequent round.
+         */
+        NewRoundRequest: {
+            /** Reason */
+            reason: string;
+            /** Paper Version Id */
+            paper_version_id: number;
+            /** Evaluation Run Id */
+            evaluation_run_id: number;
         };
         /**
          * Option
@@ -3033,6 +3177,14 @@ export interface components {
              * @default 1
              */
             max_retries: number;
+        };
+        /**
+         * ReasonCommand
+         * @description Require a meaningful reason before executing any invitation command.
+         */
+        app__assessment__invitation_schemas__ReasonCommand: {
+            /** Reason */
+            reason: string;
         };
         /**
          * ReasonCommand
@@ -4425,6 +4577,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelope_PaperVersionView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_api_v1_applications__application_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_AttemptView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_v1_exam_attempts__attempt_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__assessment__invitation_schemas__ReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_AttemptView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_round_api_v1_applications__application_id__exam_rounds_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRoundRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_AttemptView_"];
                 };
             };
             /** @description Validation Error */

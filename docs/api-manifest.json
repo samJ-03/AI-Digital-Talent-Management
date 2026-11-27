@@ -982,7 +982,27 @@
       "path": "/api/v1/applications/{id}/invitations",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/applications/{application_id}/invitations",
+      "response_fields": [
+        "application_id",
+        "current_score_report",
+        "deadline_at",
+        "email_snapshot",
+        "evaluation_run_id",
+        "id",
+        "invite_status",
+        "notification_id",
+        "notification_status",
+        "objective_score",
+        "paper_version_id",
+        "round_no",
+        "started_at",
+        "state",
+        "valid_until",
+        "version"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-060",
@@ -1006,7 +1026,27 @@
       "path": "/api/v1/exam-attempts/{id}/revoke",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/exam-attempts/{attempt_id}/revoke",
+      "response_fields": [
+        "application_id",
+        "current_score_report",
+        "deadline_at",
+        "email_snapshot",
+        "evaluation_run_id",
+        "id",
+        "invite_status",
+        "notification_id",
+        "notification_status",
+        "objective_score",
+        "paper_version_id",
+        "round_no",
+        "started_at",
+        "state",
+        "valid_until",
+        "version"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-063",
@@ -1014,7 +1054,27 @@
       "path": "/api/v1/applications/{id}/exam-rounds",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/applications/{application_id}/exam-rounds",
+      "response_fields": [
+        "application_id",
+        "current_score_report",
+        "deadline_at",
+        "email_snapshot",
+        "evaluation_run_id",
+        "id",
+        "invite_status",
+        "notification_id",
+        "notification_status",
+        "objective_score",
+        "paper_version_id",
+        "round_no",
+        "started_at",
+        "state",
+        "valid_until",
+        "version"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-064",

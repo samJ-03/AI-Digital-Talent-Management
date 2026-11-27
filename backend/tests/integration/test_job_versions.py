@@ -82,7 +82,7 @@ def ready(jobs):
         uow.session.add_all([llm,emb]);uow.session.flush()
         for task in ['extract','profile','match','embedding','grade']:
             w=uow.session.scalar(select(WorkflowConfig).where(WorkflowConfig.task_type==task))
-            w.model_config_id=emb.id if task=='embedding' else llm.id;w.enabled=True
+            w.model_config_id=emb.id if task=='embedding' else llm.id;w.enabled=task!='embedding'
             if task!='embedding':
                 number=(uow.session.scalar(select(func.max(PromptVersion.revision_no)).where(PromptVersion.task_type==task)) or 0)+1
                 p=PromptVersion(task_type=task,revision_no=number,content=uid+'-'+task,output_schema={'type':'object'},status='published')

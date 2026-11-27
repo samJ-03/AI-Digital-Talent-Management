@@ -26,7 +26,7 @@ def evaluations(generation):
         runs=list(uow.session.scalars(select(EvaluationRun.id).where(EvaluationRun.application_id.in_(appids),EvaluationRun.id.not_in(i['evaluations']))))
         tids=list(uow.session.scalars(select(BackgroundJob.id).where(BackgroundJob.entity_type=='application',BackgroundJob.entity_id.in_(appids))))
         uow.session.execute(delete(OutboxEvent).where(OutboxEvent.event_type=='job.dispatch',OutboxEvent.aggregate_id.in_(tids)))
-        uow.session.execute(delete(OutboxEvent).where(OutboxEvent.event_type.in_(['evaluation.match.requested','application.evaluate.requested']),OutboxEvent.aggregate_id.in_(appids+runs)))
+        uow.session.execute(delete(OutboxEvent).where(OutboxEvent.event_type.in_(['evaluation.match.requested','application.evaluate.requested','invitation.evaluate.requested']),OutboxEvent.aggregate_id.in_(appids+runs)))
         uow.session.execute(delete(BackgroundJob).where(BackgroundJob.id.in_(tids)))
         uow.session.execute(update(Application).where(Application.id.in_(appids)).values(current_evaluation_id=None))
         uow.session.execute(delete(ScreeningDetail).where(ScreeningDetail.evaluation_run_id.in_(runs)))

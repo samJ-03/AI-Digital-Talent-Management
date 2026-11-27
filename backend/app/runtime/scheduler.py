@@ -74,6 +74,8 @@ def main():
     from app.evaluation.initial_evaluation import InitialEvaluation
     from app.evaluation.match_worker import MatchDispatch
     from app.search.worker import IndexRecovery
+    from app.assessment.invitation_dispatch import InvitationDispatch
+    invites=InvitationDispatch(Settings.load())
     engine=create_engine(Settings.load().database_url.get_secret_value(),pool_pre_ping=True)
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
@@ -88,6 +90,7 @@ def main():
                 InitialEvaluation().consume_due(100)
                 IndexRecovery().recover(100)
                 MatchDispatch().consume_due(100)
+                invites.consume_due()
                 OutboxDispatcher(publisher=publish_job).dispatch_due(100)
                 stop.wait(3)
     finally: engine.dispose()

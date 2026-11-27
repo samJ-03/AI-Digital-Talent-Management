@@ -1,6 +1,9 @@
 """岗位画像匹配：冻结来源、外部生成与条件化原子提交分离。"""
 from dataclasses import dataclass
 from pydantic import BaseModel,model_validator
+from app.runtime.models import OutboxEvent
+from app.runtime.job_service import utc_naive
+from app.core.clock import Clock
 from sqlalchemy import select
 from app.core.uow import make_uow
 from app.core.errors import DomainError
@@ -121,7 +124,13 @@ class MatchService:
         except (DomainError,ValueError,TypeError,KeyError):pass
         result=MatchResult(evaluation_run_id=run.id,ai_run_id=ai_id,total_score=total,dimension_scores=dimensions,strengths=strengths,gaps=gaps,evidence=evidence,state=state)
         uow.session.add(result);uow.session.flush()
-        if self.evaluations.is_current(uow,run):run.state='matched' if state=='valid' else 'needs_review';run.error_code=None if state=='valid' else 'MATCH_NEEDS_REVIEW'
+        if self.evaluations.is_current(uow,run):
+            run.state='matched' if state=='valid' else 'needs_review'
+            run.error_code=None if state=='valid' else 'MATCH_NEEDS_REVIEW'
+            if state=='valid' and run.invitation_mode=='auto_allowed':
+                uow.session.add(OutboxEvent(event_type='invitation.evaluate.requested',aggregate_type='evaluation',
+                    aggregate_id=run.id,event_key=f'invitation-evaluation:{run.id}',
+                    payload_refs={'evaluation_id':run.id},state='pending',next_attempt_at=utc_naive(Clock().now())))
         return self._view(result)
 
     def match(self,run_id):
