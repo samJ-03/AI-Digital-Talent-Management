@@ -42,7 +42,7 @@
 
 ## 3. 剩余核心顺序与最小操作入口
 
-立即下一业务任务是T27。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
+下一步先补 T28 分领域查询，再接对应的 T29 最小页面。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
 
 |任务|状态|真实依赖|交付|
 |---|---|---|---|
@@ -54,7 +54,7 @@
 |T25|已验证|T24/T11/T06|服务端计时、答题保存、统一交卷|
 |T28b/T29b|待做|对应T22～T25产物|考次读取、邀请操作、候选人考试页面|
 |T26|已验证|T25/T09|客观评分、人工复核、正式报告|
-|T27|待做|T19/T26|HR招聘决定|
+|T27|已验证|T19/T26|HR招聘决定|
 |T28c/T29c|待做|T26/T27|评分与招聘读取、复核/推进页面|
 |T39a/T40a/T41a/T42a|待做，跟随模块|对应核心产物|安全竞争/真实AI质量/资源/干净启动与恢复最小门|
 |T30|待做|上述核心功能及质量门|G1合成纵向验收，不能靠开发者直接改数据库完成业务动作|
@@ -329,13 +329,14 @@ TransitionPolicy.validate(self, current: str, target: str, has_active_exam: bool
 
 **必须通过的失败/竞争场景：**
 
-- [ ] test_no_ai_hire_action：system/候选人不能调用HR录用。
-- [ ] test_rejection_job_specific：岗位A拒绝不影响B。
-- [ ] test_terminal_late_worker_no_invite：终态迟到任务不推进。
-- [ ] test_reopen_explicit_event：复开留reason和事件。
-- [ ] test_private_note_not_shared：面试备注只在岗位权限内。
+- [x] test_no_ai_hire_action：system/候选人不能调用HR录用。
+- [x] test_rejection_job_specific_and_reopen_explicit_event：岗位A拒绝不影响B。
+- [x] 同一用例验证终态及复开后迟到任务不能邀考，复开保留理由与事件。
+- [x] test_private_note_not_shared：面试备注只在岗位权限内。
 
 **验证：** `python scripts/compose.py exec -T api python -m pytest tests/integration/test_recruitment_transitions.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t27-verification.md。
+
+T27 完成说明：阶段流转和复开按应聘版本互斥，需理由和幂等键。未处理考次阻断阶段推进和复开，但不删除考次；终态复开到 hr_review，不重启自动邀考。面试评价只在获授权的岗位视图展示。下一步补 T28/T29。
 
 ### T28a/b/c 分领域读接口（跟随交付，不再集中重建）
 
@@ -436,4 +437,4 @@ Linux把%CD%改为$PWD。容器源码只读、schema经stdout由宿主保存，�
 1. 读AGENTS→当前handoff→本计划当前任务→对应实施契约与实际代码；检查Git未提交修改。仅被采用的原型业务进入一期。
 2. 01管业务与期次，03管模块/事务/事件，04管数据语义，05管wire契约与manifest，06管准入准出；10管真实目录。DATABASE由ORM生成，OpenAPI由实际应用导出，不手工复制三份字段字典。
 3. 计划源在用户指定Obsidian开发计划目录，仓库09为同步副本（仅相对链接不同）；不再独立追加另一套进度。外层续接和阅读入口只链接当前仓库文档。旧计划和旧检查点归档，不删历史证据。
-4. 当前实施阶段尚未完成T27及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。
+4. 当前实施阶段尚未完成 T28/T29 与 G1，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。

@@ -82,7 +82,8 @@ class MergePlanner:
                     if app.relationship_state=='merged' and (app.canonical_application_id not in ids or app.canonical_application_id==app.id):
                         conflicts.append({'job_id':str(jid),'reason':'INVALID_RELATIONSHIP_CHAIN'})
                 attempts=list(uow.session.scalars(select(ExamAttempt).where(ExamAttempt.application_id.in_(ids)).order_by(ExamAttempt.id).with_for_update().execution_options(populate_existing=True)))
-                blocked=[a for a in attempts if a.application_id!=primary and self._active(a)]
+                now=datetime.now(timezone.utc).replace(tzinfo=None)
+                blocked=[a for a in attempts if a.application_id!=primary and a.is_active_at(now)]
                 if blocked:
                     conflicts.append({'job_id':str(jid),'application_ids':sorted({str(a.application_id) for a in blocked}),'reason':'ACTIVE_ATTEMPT'});continue
                 mappings.extend((jid,a.id,primary) for a in rows if a.id!=primary)
@@ -91,13 +92,6 @@ class MergePlanner:
         plan=MergePlan(case.id,case.row_version,target,aliases,tuple(mappings),tuple(conflicts))
         self._plan=plan;self._session=uow.session;self._transaction=uow.session.get_transaction();self._cmd=cmd
         return plan
-
-    @staticmethod
-    def _active(attempt):
-        """评分未定稿也属处理中；已撤销/过期的未开考邀请可以保留为历史。"""
-        if attempt.state in {'in_progress','submitted','grading','pending_review'}:return True
-        if attempt.state!='not_started':return False
-        return attempt.invite_status not in {'revoked','expired'} and attempt.valid_until>datetime.now(timezone.utc).replace(tzinfo=None)
 
     def apply(self,uow,plan: MergePlan) -> MergeResult:
         """在同一已锁事务应用预检计划；不提交、不物理迁移任何历史。"""

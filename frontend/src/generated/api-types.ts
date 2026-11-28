@@ -1305,6 +1305,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{id}/stage-transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transition
+         * @description Accept a versioned HR stage change for one application.
+         */
+        post: operations["transition_api_v1_applications__id__stage_transitions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen
+         * @description Explicitly reopen a terminal relationship for manual review.
+         */
+        post: operations["reopen_api_v1_applications__id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/interview-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Interview Note
+         * @description Append an interview evaluation inside the application's private scope.
+         */
+        post: operations["interview_note_api_v1_applications__id__interview_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/mail-configs": {
         parameters: {
             query?: never;
@@ -1507,6 +1567,22 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["AnswerReceipt"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[ApplicationView] */
+        ApiEnvelope_ApplicationView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["ApplicationView"];
             /** Request Id */
             request_id: string;
         };
@@ -1942,6 +2018,22 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** ApiEnvelope[RecruitmentEventView] */
+        ApiEnvelope_RecruitmentEventView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["RecruitmentEventView"];
+            /** Request Id */
+            request_id: string;
+        };
         /** ApiEnvelope[ResumeVersionView] */
         ApiEnvelope_ResumeVersionView_: {
             /**
@@ -2191,6 +2283,8 @@ export interface components {
             job_id: string;
             /** Stage */
             stage: string;
+            /** Version */
+            version: number;
             /** Current Evaluation Id */
             current_evaluation_id: string | null;
             /** Task Ids */
@@ -2797,6 +2891,19 @@ export interface components {
             task_state: string | null;
             /** Resume Version Id */
             resume_version_id: string | null;
+        };
+        /**
+         * InterviewNote
+         * @description Append a bounded note and an unambiguous interview timestamp.
+         */
+        InterviewNote: {
+            /** Evaluation */
+            evaluation: string;
+            /**
+             * Interviewed At
+             * Format: date-time
+             */
+            interviewed_at: string;
         };
         /**
          * InvitationRequest
@@ -3527,6 +3634,33 @@ export interface components {
             }[];
         };
         /**
+         * RecruitmentEventView
+         * @description Expose one event only after checking its application's department scope.
+         */
+        RecruitmentEventView: {
+            /** Id */
+            id: string;
+            /** Application Id */
+            application_id: string;
+            /** Event Type */
+            event_type: string;
+            /** Actor Id */
+            actor_id: string;
+            /** From Stage */
+            from_stage: string | null;
+            /** To Stage */
+            to_stage: string | null;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * ReferenceSource
          * @description ReferenceSource：题库、试卷与考试中的输入输出数据契约。
          */
@@ -3547,6 +3681,16 @@ export interface components {
              * @default
              */
             quote: string;
+        };
+        /**
+         * ReopenApplication
+         * @description Require an explicit reason and application version for reopening.
+         */
+        ReopenApplication: {
+            /** Reason */
+            reason: string;
+            /** Expected Version */
+            expected_version: number;
         };
         /**
          * ResumeCorrection
@@ -3735,6 +3879,21 @@ export interface components {
         SetRoles: {
             /** Role Ids */
             role_ids: number[];
+        };
+        /**
+         * StageTransition
+         * @description Move to a known recruitment stage from the version HR reviewed.
+         */
+        StageTransition: {
+            /** Reason */
+            reason: string;
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * To Stage
+             * @enum {string}
+             */
+            to_stage: "evaluating" | "assessment" | "hr_review" | "interview_pending" | "interview_passed" | "offer_pending" | "hired" | "rejected" | "withdrawn";
         };
         /**
          * StartExam
@@ -6390,6 +6549,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelope_list_ApplicationView__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_api_v1_applications__id__stage_transitions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageTransition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_ApplicationView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_api_v1_applications__id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenApplication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_ApplicationView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_note_api_v1_applications__id__interview_notes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewNote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_RecruitmentEventView_"];
                 };
             };
             /** @description Validation Error */

@@ -85,6 +85,8 @@ class InvitationService(HrServiceBase):
         if actor is not None:
             self.authorize(uow, actor, 'exam.invite', self.evaluations.resource_scope(uow, app.id))
         terminal = app.ended_at is not None or app.stage in {'hired', 'rejected', 'withdrawn'}
+        if mode == 'automatic' and app.stage != 'evaluating':
+            raise DomainError('INVITATION_BLOCKED', 409, '当前阶段不接受自动邀考')
         run = session.get(EvaluationRun, run_id, with_for_update=True, populate_existing=True)
         if terminal or run is None or run.application_id != app.id or app.current_evaluation_id != run.id:
             raise DomainError('EVALUATION_SOURCE_STALE', 409, '本岗位当前评估不可用于邀考')
@@ -97,11 +99,7 @@ class InvitationService(HrServiceBase):
             return latest
         if paper_id is None and history:
             raise DomainError('EXAM_ROUND_EXISTS', 409, '已存在考试历史，请显式创建新轮次')
-        if paper_id is not None and (not history or any(
-            a.state == 'in_progress' or (
-                a.state == 'not_started' and a.invite_status not in {'revoked', 'expired'} and a.valid_until > now
-            ) for a in history
-        )):
+        if paper_id is not None and (not history or any(a.is_active_at(now) for a in history)):
             raise DomainError('EXAM_ROUND_BLOCKED', 409, '须已有历史考次且没有活动考次')
         mail_rows = list(session.scalars(select(MailConfig).order_by(MailConfig.id)
                                         .with_for_update().execution_options(populate_existing=True)))

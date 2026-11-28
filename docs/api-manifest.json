@@ -1222,7 +1222,18 @@
       "path": "/api/v1/applications/{id}/stage-transitions",
       "phase": "phase1",
       "owner": "recruitment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/applications/{id}/stage-transitions",
+      "response_fields": [
+        "candidate_id",
+        "current_evaluation_id",
+        "id",
+        "job_id",
+        "stage",
+        "task_ids",
+        "version"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-077",
@@ -1230,7 +1241,18 @@
       "path": "/api/v1/applications/{id}/reopen",
       "phase": "phase1",
       "owner": "recruitment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/applications/{id}/reopen",
+      "response_fields": [
+        "candidate_id",
+        "current_evaluation_id",
+        "id",
+        "job_id",
+        "stage",
+        "task_ids",
+        "version"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-078",
@@ -1238,7 +1260,19 @@
       "path": "/api/v1/applications/{id}/interview-notes",
       "phase": "phase1",
       "owner": "recruitment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/applications/{id}/interview-notes",
+      "response_fields": [
+        "actor_id",
+        "application_id",
+        "content",
+        "created_at",
+        "event_type",
+        "from_stage",
+        "id",
+        "to_stage"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-079",

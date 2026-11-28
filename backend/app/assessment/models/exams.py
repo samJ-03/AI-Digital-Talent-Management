@@ -45,6 +45,14 @@ class ExamAttempt(Base):
         {"mysql_charset":"utf8mb4","mysql_collate":"utf8mb4_0900_ai_ci","comment":"邀请与个人考次"},
     )
 
+    def is_active_at(self, now: datetime) -> bool:
+        """Treat an outstanding submission or a live unopened invitation as active."""
+        return self.state in {'in_progress', 'submitted', 'grading', 'pending_review'} or (
+            self.state == 'not_started' and self.invite_status not in {'revoked', 'expired'}
+            and self.valid_until > now
+        )
+
+
 class ExamAnswer(Base):
     """exam_answers：个人答案与评分。以修订号防止旧保存覆盖新答卷，最终收卷由服务端控制。"""
     __tablename__ = "exam_answers"

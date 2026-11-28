@@ -26,6 +26,7 @@ class ApplicationView(BaseModel):
     candidate_id: str
     job_id: str
     stage: str
+    version: int
     current_evaluation_id: str|None
     task_ids: list[str]
 
@@ -75,5 +76,5 @@ class ApplicationService(HrServiceBase):
                     app=uow.session.scalar(select(Application).where(Application.job_id==job_id,Application.candidate_id.in_((identity.root_id,*identity.alias_ids)),Application.relationship_state=='active',Application.canonical_application_id.is_(None)))
                     if app is None:raise DomainError('RESOURCE_CONFLICT',409,'招聘关系已变化')
                     tids=list(uow.session.scalars(select(BackgroundJob.id).where(BackgroundJob.entity_type=='application',BackgroundJob.entity_id==app.id,BackgroundJob.job_type=='application.evaluate',BackgroundJob.input_refs['evaluation_id'].as_integer()==app.current_evaluation_id))) if app.current_evaluation_id else []
-                    views.append(ApplicationView(id=str(app.id),candidate_id=str(identity.root_id),job_id=str(job_id),stage=app.stage,current_evaluation_id=str(app.current_evaluation_id) if app.current_evaluation_id else None,task_ids=[str(t) for t in tids]))
+                    views.append(ApplicationView(id=str(app.id),candidate_id=str(identity.root_id),job_id=str(job_id),stage=app.stage,version=app.row_version,current_evaluation_id=str(app.current_evaluation_id) if app.current_evaluation_id else None,task_ids=[str(t) for t in tids]))
                 return views
