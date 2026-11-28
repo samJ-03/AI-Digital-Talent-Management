@@ -42,7 +42,7 @@
 
 ## 3. 剩余核心顺序与最小操作入口
 
-立即下一业务任务是T26。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
+立即下一业务任务是T27。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
 
 |任务|状态|真实依赖|交付|
 |---|---|---|---|
@@ -53,7 +53,8 @@
 |T24|已验证|T23/T05|候选人入口、邮箱核验、考次会话|
 |T25|已验证|T24/T11/T06|服务端计时、答题保存、统一交卷|
 |T28b/T29b|待做|对应T22～T25产物|考次读取、邀请操作、候选人考试页面|
-|T26/T27|待做|T25/T09、T19|客观分/人工复核/正式报告、HR招聘决定|
+|T26|已验证|T25/T09|客观评分、人工复核、正式报告|
+|T27|待做|T19/T26|HR招聘决定|
 |T28c/T29c|待做|T26/T27|评分与招聘读取、复核/推进页面|
 |T39a/T40a/T41a/T42a|待做，跟随模块|对应核心产物|安全竞争/真实AI质量/资源/干净启动与恢复最小门|
 |T30|待做|上述核心功能及质量门|G1合成纵向验收，不能靠开发者直接改数据库完成业务动作|
@@ -258,7 +259,7 @@ T25 完成说明：已验证关岗前后、答题类型校验、会话撤销、�
 
 ### T26 客观评分、主观建议与正式成绩版本
 
-**阶段/真实前置：** M2；T25、T09。**需求：** FR-11。**负责接口：** API-073、API-074、API-075。
+**阶段/真实前置：** M2；T25、T09。**需求：** FR-11。**负责接口：** API-072～075（T28c复用API-072）。
 
 **文件：**
 
@@ -274,7 +275,9 @@ T25 完成说明：已验证关岗前后、答题类型校验、会话撤销、�
 
 ~~~text
 ObjectiveScorer.score(self, item: FrozenPaperItem, answer: AnswerValue | None) -> Decimal
-GradingService.grade(self, attempt_id: int) -> GradingView
+GradingService.prepare(self, attempt_id: int) -> PreparedAdvice | None
+GradingService.finalize(self, uow, attempt_id: int, advice) -> ExamAttempt
+ScoreReviewService.get(self, actor: ActorContext, attempt_id: int) -> GradingView
 ScoreReviewService.review(self, actor: ActorContext, answer_id: int, cmd: ReviewCommand) -> ReviewView
 ScoreReviewService.finalize(self, actor: ActorContext, attempt_id: int, expected_version: int, reason: str) -> FormalScoreView
 ScoreReviewService.reopen(self, actor: ActorContext, attempt_id: int, expected_version: int, reason: str) -> GradingView
@@ -287,14 +290,16 @@ ScoreReviewService.reopen(self, actor: ActorContext, attempt_id: int, expected_v
 
 **必须通过的失败/竞争场景：**
 
-- [ ] test_multiple_choice_all_or_nothing：全对满分，漏/多选0。
-- [ ] test_blank_subjective_zero_no_review_needed：未答简答0且不阻塞。
-- [ ] test_ai_failure_manual_review：AI失败仍可HR评分。
-- [ ] test_review_finalize_same_lock：并发题分和总分一致。
-- [ ] test_finalized_cannot_direct_review：须reopen再生成新报告。
-- [ ] test_score_reports_immutable：旧正式版本不能改。
+- [x] test_multiple_choice_all_or_nothing：全对满分，漏/多选0。
+- [x] test_blank_subjective_zero_no_review_needed：未答简答0且不阻塞。
+- [x] test_ai_failure_manual_review：AI失败仍可HR评分。
+- [x] test_review_finalize_same_lock：并发题分和总分一致。
+- [x] test_finalized_cannot_direct_review：须reopen再生成新报告。
+- [x] test_score_reports_immutable：旧正式版本不能改。
 
-**验证：** `python scripts/compose.py exec -T api python -m pytest tests/unit/test_objective_scoring.py tests/integration/test_score_reports.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t26-verification.md。
+**验证：** `python scripts/compose.py exec -T api python -m pytest backend/tests/unit/test_objective_scoring.py backend/tests/integration/test_score_reports.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t26-verification.md。
+
+T26 完成说明：评分事件转唯一后台任务，客观题按冻结答案评分；有内容的简答需 HR 确认。报告保留逐题分及对应复核修订，重开阻断旧版本。模拟 HTTP 已验证建议及失效回退；未调用真实模型。下一步 T27。
 
 ### T27 招聘阶段、面试评价与人工决定
 
@@ -339,7 +344,7 @@ TransitionPolicy.validate(self, current: str, target: str, has_active_exam: bool
 **T28a前置：** 当前T05/T12/T15/T17；提供JobQueries.jobs(actor,JobQuery)->Page[JobView]、detail(actor,job_id)->JobDetail；TalentQueries.talents(actor,TalentListQuery)->Page[TalentView]、detail(actor,candidate_id)->TalentDetail、resumes(actor,candidate_id)->list[ResumeVersionView]。
 **T28a必要准备读取：** AssessmentQueries.banks(actor,PageQuery)->Page[QuestionBankView]、questions(actor,QuestionQuery)->Page[QuestionView]、papers(actor,PageQuery)->Page[PaperView]、paper_version(actor,version_id)->PaperVersionView；ModelConfigService.list(actor)->list[MaskedModelConfig]与MailConfigService.list(actor)->list[MaskedMailConfig]在原配置领域新增，默认只返回脱敏连接状态、不返回密钥。已有WorkflowConfigService.list继续复用。
 **T28b前置：** T19/T22/T25；ApplicationQueries.list(actor,ApplicationQuery)->Page[ApplicationView]、detail(actor,application_id)->ApplicationDetail；AssessmentQueries.attempts(actor,AttemptQuery)->Page[AttemptView]；EvaluationQueries.matches(actor,MatchQuery)->Page[MatchView]。
-**T28c前置：** T26/T27；AssessmentQueries.grading(actor,attempt_id)->GradingView及已授权招聘历史。题库/试卷查询复用PaperService/QuestionService或在assessment/queries增加只读投影，不重新实现写规则。
+**T28c前置：** T26/T27；复用T26 API-072 GradingView，仅补已授权招聘历史。题库/试卷查询复用PaperService/QuestionService或在assessment/queries增加只读投影，不重新实现写规则。
 
 **查询DTO：** 共用page≥1/page_size默认20≤100；JobQuery={status?,department_id?,page,page_size}；TalentListQuery={q?,status?,skills[],education?,major?,page,page_size}，与不分页的语义过滤TalentFilter分开；ApplicationQuery={job_id?,stage?,screening_result?,page,page_size}；AttemptQuery={job_id?,state?,invite_status?,page,page_size}；MatchQuery={job_id,min_score?,state?,page,page_size}（job_id由path可信构造）；QuestionQuery={bank_id?,type?,state?,page,page_size}。缺省过滤排除归档人才，状态过滤显式可选；排序created_at DESC,id DESC。只允许白名单参数。
 
@@ -431,4 +436,4 @@ Linux把%CD%改为$PWD。容器源码只读、schema经stdout由宿主保存，�
 1. 读AGENTS→当前handoff→本计划当前任务→对应实施契约与实际代码；检查Git未提交修改。仅被采用的原型业务进入一期。
 2. 01管业务与期次，03管模块/事务/事件，04管数据语义，05管wire契约与manifest，06管准入准出；10管真实目录。DATABASE由ORM生成，OpenAPI由实际应用导出，不手工复制三份字段字典。
 3. 计划源在用户指定Obsidian开发计划目录，仓库09为同步副本（仅相对链接不同）；不再独立追加另一套进度。外层续接和阅读入口只链接当前仓库文档。旧计划和旧检查点归档，不删历史证据。
-4. 当前实施阶段尚未完成T26及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。
+4. 当前实施阶段尚未完成T27及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。

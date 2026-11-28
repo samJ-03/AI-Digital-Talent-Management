@@ -39,6 +39,10 @@ from app.ingestion.worker import ResumeParseHandler
 from app.files.service import FileService
 from app.files.storage import S3FileStore
 from app.ai_runtime.gateway import ModelGateway
+from app.assessment.grade_advice import GradeAdviser
+from app.assessment.grading_service import GradingService
+from app.assessment.grading_worker import GradeHandler
+HANDLERS['exam.grade']=GradeHandler(GradingService(make_uow,GradeAdviser(make_uow,ModelGateway(make_uow,mail_cipher))))
 from app.talents.profile_builder import ProfileBuilder
 from app.talents.profile_service import ProfileService
 from app.talents.profile_worker import ProfileBuildHandler

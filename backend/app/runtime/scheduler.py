@@ -79,10 +79,12 @@ def main():
     from app.search.worker import IndexRecovery
     from app.assessment.invitation_dispatch import InvitationDispatch
     from app.assessment.deadline_service import DeadlineService
+    from app.assessment.grading_worker import GradeDispatch
     from app.notifications.worker import NotificationDispatch
     notices=NotificationDispatch()
     invites=InvitationDispatch(Settings.load())
     deadlines=DeadlineService()
+    grades=GradeDispatch()
     engine=create_engine(Settings.load().database_url.get_secret_value(),pool_pre_ping=True)
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
@@ -102,6 +104,7 @@ def main():
                 now=Clock().now()
                 deadlines.submit_due(now,100)
                 deadlines.expire_unopened(now,100)
+                grades.consume_due(100)
                 OutboxDispatcher(publisher=publish_job).dispatch_due(100)
                 stop.wait(3)
     finally: engine.dispose()

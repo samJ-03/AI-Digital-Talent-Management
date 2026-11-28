@@ -965,6 +965,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exam-attempts/{id}/grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grading
+         * @description Read private grading evidence and report history.
+         */
+        get: operations["get_grading_api_v1_exam_attempts__id__grading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exam-answers/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Review Answer
+         * @description Save an HR score against the latest review revision.
+         */
+        put: operations["review_answer_api_v1_exam_answers__id__review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exam-attempts/{id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finalize Score
+         * @description Publish a new immutable formal score for the current attempt version.
+         */
+        post: operations["finalize_score_api_v1_exam_attempts__id__finalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exam-attempts/{id}/reopen-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen Score Review
+         * @description Reopen subjective scoring without changing prior reports or candidate answers.
+         */
+        post: operations["reopen_score_review_api_v1_exam_attempts__id__reopen_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -1558,6 +1638,38 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** ApiEnvelope[FormalScoreView] */
+        ApiEnvelope_FormalScoreView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["FormalScoreView"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[GradingView] */
+        ApiEnvelope_GradingView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["GradingView"];
+            /** Request Id */
+            request_id: string;
+        };
         /** ApiEnvelope[HealthView] */
         ApiEnvelope_HealthView_: {
             /**
@@ -1843,6 +1955,22 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["ResumeVersionView"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[ReviewView] */
+        ApiEnvelope_ReviewView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["ReviewView"];
             /** Request Id */
             request_id: string;
         };
@@ -2489,6 +2617,127 @@ export interface components {
             /** Invitation Token */
             invitation_token: string;
         };
+        /**
+         * FormalScoreView
+         * @description Represent an immutable official score; version is the attempt's current ETag.
+         */
+        FormalScoreView: {
+            /** Report Id */
+            report_id: string;
+            /** Version No */
+            version_no: number;
+            /** Version */
+            version: number;
+            /** Objective Score */
+            objective_score: string;
+            /** Subjective Score */
+            subjective_score: string;
+            /** Total Score */
+            total_score: string;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /** Reason */
+            reason: string;
+            item_score_snapshot: components["schemas"]["ItemScoreSnapshot"];
+        };
+        /**
+         * FrozenItemScore
+         * @description The original per-item score from this published version.
+         */
+        FrozenItemScore: {
+            /** Answer Id */
+            answer_id: string;
+            /** Paper Item Id */
+            paper_item_id: string;
+            /** Type */
+            type: string;
+            /** Score */
+            score: string;
+            /** Max Score */
+            max_score: string;
+            /** Review State */
+            review_state: string;
+            /** Review Revision */
+            review_revision: number | null;
+        };
+        /**
+         * FrozenQuestion
+         * @description The question and scoring criteria used at submission time.
+         */
+        FrozenQuestion: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "single_choice" | "multiple_choice" | "short_answer";
+            /** Stem */
+            stem: string;
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Answer Key */
+            answer_key: {
+                [key: string]: unknown;
+            } | null;
+            /** Rubric */
+            rubric: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * GradingItem
+         * @description Expose private evidence only to HR with permission on this position.
+         */
+        GradingItem: {
+            /** Answer Id */
+            answer_id: string;
+            question: components["schemas"]["FrozenQuestion"];
+            /** Answer */
+            answer: {
+                [key: string]: unknown;
+            } | null;
+            /** Max Score */
+            max_score: string;
+            /** Objective Score */
+            objective_score: string | null;
+            /** Ai Suggested Score */
+            ai_suggested_score: string | null;
+            /** Ai Reason */
+            ai_reason: {
+                [key: string]: unknown;
+            } | null;
+            /** Final Score */
+            final_score: string | null;
+            /** Review State */
+            review_state: string;
+            /** Review Revision */
+            review_revision: number;
+        };
+        /**
+         * GradingView
+         * @description Present the attempt, its items and official report history to scoped HR.
+         */
+        GradingView: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+            /** Items */
+            items: components["schemas"]["GradingItem"][];
+            current_score_report: components["schemas"]["FormalScoreView"] | null;
+            /** Report History */
+            report_history: components["schemas"]["FormalScoreView"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2563,6 +2812,14 @@ export interface components {
              * @default false
              */
             manual_override: boolean;
+        };
+        /**
+         * ItemScoreSnapshot
+         * @description Freeze the complete list of scored items and their review history references.
+         */
+        ItemScoreSnapshot: {
+            /** Items */
+            items: components["schemas"]["FrozenItemScore"][];
         };
         /**
          * JobCreate
@@ -3346,6 +3603,32 @@ export interface components {
         RetryImport: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * ReviewCommand
+         * @description Compare the current review revision and record a reasoned human score.
+         */
+        ReviewCommand: {
+            /** Reason */
+            reason: string;
+            /** Score */
+            score: number | string;
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /**
+         * ReviewView
+         * @description Return the next answer review revision and the updated attempt version.
+         */
+        ReviewView: {
+            /** Answer Id */
+            answer_id: string;
+            /** Revision */
+            revision: number;
+            /** Version */
+            version: number;
+            /** Score */
+            score: string;
         };
         /**
          * ReviseQuestion
@@ -5507,6 +5790,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelope_SubmissionReceipt_"];
+                };
+            };
+        };
+    };
+    get_grading_api_v1_exam_attempts__id__grading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_GradingView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_answer_api_v1_exam_answers__id__review_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_ReviewView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finalize_score_api_v1_exam_attempts__id__finalize_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__assessment__invitation_schemas__ReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_FormalScoreView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_score_review_api_v1_exam_attempts__id__reopen_review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__assessment__invitation_schemas__ReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_GradingView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

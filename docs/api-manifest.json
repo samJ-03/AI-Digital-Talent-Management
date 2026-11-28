@@ -1190,7 +1190,7 @@
       "path": "/api/v1/exam-attempts/{id}/grading",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true
     },
     {
       "id": "API-073",
@@ -1198,7 +1198,7 @@
       "path": "/api/v1/exam-answers/{id}/review",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true
     },
     {
       "id": "API-074",
@@ -1206,7 +1206,7 @@
       "path": "/api/v1/exam-attempts/{id}/finalize",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true
     },
     {
       "id": "API-075",
@@ -1214,7 +1214,7 @@
       "path": "/api/v1/exam-attempts/{id}/reopen-review",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true
     },
     {
       "id": "API-076",

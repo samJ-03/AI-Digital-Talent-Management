@@ -25,8 +25,7 @@ def submit_once(uow, attempt, now, reason):
     attempt.state = 'submitted'
     attempt.submitted_at = now
     attempt.submission_reason = reason
-    # T26 consumes this event after it can handle grading; the generic Celery dispatcher
-    # only sends job.dispatch events and cannot prematurely fail a T25 submission.
+    # The grading owner translates this exam event into a durable worker job.
     uow.session.add(OutboxEvent(event_type='exam.grade', aggregate_type='exam_attempt',
                                 aggregate_id=attempt.id, event_key=f'exam.grade:{attempt.id}:1',
                                 payload_refs={'attempt_id': attempt.id, 'submission_revision': 1},
