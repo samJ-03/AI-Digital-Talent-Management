@@ -18,6 +18,7 @@ from app.identity.router import IdentityRuntime, identity_router
 from app.ai_runtime.router import AiRuntime,router as ai_router
 from app.assessment.paper_router import router as paper_router
 from app.assessment.invitation_router import router as invitation_router
+from app.assessment.candidate_access_router import router as candidate_access_router
 from app.jobs.router import router as jobs_router
 from app.notifications.router import MailRuntime,router as mail_router
 from app.core.request_context import request_id_context
@@ -64,6 +65,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(ai_router)
     app.include_router(paper_router)
     app.include_router(invitation_router)
+    app.include_router(candidate_access_router)
     app.include_router(jobs_router)
     app.include_router(evaluation_router)
     app.include_router(search_router)
@@ -85,17 +87,24 @@ def create_app(settings: Settings) -> FastAPI:
         response.headers['X-Request-ID'] = request_id
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Referrer-Policy'] = 'no-referrer'
-        if request.url.path.startswith(('/api/v1/auth/','/api/v1/admin/')):
+        if request.url.path.startswith(('/api/v1/auth/','/api/v1/admin/','/api/v1/candidate/')):
             response.headers['Cache-Control']='no-store'
         return response
 
     def error_response(request: Request, status: int, code: str, message: str, data=None):
         request_id = getattr(request.state, 'request_id', str(uuid4()))
-        return JSONResponse(status_code=status, content={'code':code,'message':message,'data':data,'request_id':request_id}, headers={'X-Request-ID':request_id})
+        headers = {'X-Request-ID': request_id}
+        if request.url.path.startswith('/api/v1/candidate/'):
+            headers['Cache-Control'] = 'no-store'
+        return JSONResponse(status_code=status, content={'code':code,'message':message,'data':data,'request_id':request_id}, headers=headers)
 
     @app.exception_handler(DomainError)
     async def domain_error(request: Request, error: DomainError):
-        return error_response(request, error.http_status, error.code, error.message, error.safe_details)
+        response = error_response(request, error.http_status, error.code, error.message, error.safe_details)
+        retry_after = (error.safe_details or {}).get('retry_after')
+        if error.http_status == 429 and type(retry_after) is int and retry_after > 0:
+            response.headers['Retry-After'] = str(retry_after)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):

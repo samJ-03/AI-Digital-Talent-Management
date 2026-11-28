@@ -1093,7 +1093,14 @@
       "path": "/api/v1/candidate/access/exchange",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/access/exchange",
+      "response_fields": [
+        "expires_at",
+        "id",
+        "masked_email"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-065",
@@ -1101,7 +1108,12 @@
       "path": "/api/v1/candidate/access/send-code",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/access/send-code",
+      "response_fields": [
+        "acknowledged"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-066",
@@ -1109,7 +1121,13 @@
       "path": "/api/v1/candidate/access/verify",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/access/verify",
+      "response_fields": [
+        "attempt_id",
+        "state"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-067",

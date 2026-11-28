@@ -42,7 +42,7 @@
 
 ## 3. 剩余核心顺序与最小操作入口
 
-立即下一业务任务是T24。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
+立即下一业务任务是T25。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
 
 |任务|状态|真实依赖|交付|
 |---|---|---|---|
@@ -50,7 +50,8 @@
 |T28a/T29a|待做|T05/T11/T12/T14～T19|基本账号/岗位/人才查询、登录、岗位/试卷准备、导入/评估页面|
 |T22|已验证|T19/T21/T11/T10|资格门、唯一考次、冻结邀请与通知/Outbox|
 |T23|已验证|T22/T10/T06|真实Mailpit投递、unknown与显式重发|
-|T24/T25|待做|T23/T11/T06|候选人核验、服务端计时/保存/统一交卷|
+|T24|已验证|T23/T05|候选人入口、邮箱核验、考次会话|
+|T25|待做|T24/T11/T06|服务端计时、答题保存、统一交卷|
 |T28b/T29b|待做|对应T22～T25产物|考次读取、邀请操作、候选人考试页面|
 |T26/T27|待做|T25/T09、T19|客观分/人工复核/正式报告、HR招聘决定|
 |T28c/T29c|待做|T26/T27|评分与招聘读取、复核/推进页面|
@@ -178,16 +179,17 @@ T23 完成说明：Mailpit 实收、暂停和重开、租约丢失、显式重�
 - Create: `backend/app/assessment/access_service.py`
 - Create: `backend/app/assessment/candidate_access_router.py`
 - Create: `backend/app/assessment/code_store.py`
+- Create: `backend/app/assessment/candidate_sessions.py`
 - Create: `backend/tests/integration/test_candidate_access.py`
 
 
 **Produces / 类与函数签名：**
 
 ~~~text
-CandidateAccessService.exchange(self, invitation_token: str) -> VerificationContext
+CandidateAccessService.exchange(self, invitation_token: str, existing_context: str = "") -> (cookie, ttl, VerificationContext)
 CandidateAccessService.send_code(self, context_id: str) -> None
-CandidateAccessService.verify(self, context_id: str, code: str) -> ExamSessionView
-CodeStore.verify_once(self, challenge_id: str, code: str) -> bool
+CandidateAccessService.verify(self, context_id: str, code: str) -> (cookie, ExamSessionView)
+CodeStore.promote(self, attempt_id, invitation_digest, context, code, ttl) -> str
 CandidateSessionStore.require(self, session_id: str) -> ActorContext
 ~~~
 
@@ -198,14 +200,16 @@ CandidateSessionStore.require(self, session_id: str) -> ActorContext
 
 **必须通过的失败/竞争场景：**
 
-- [ ] test_unverified_no_questions：未验证响应无试题。
-- [ ] test_code_single_use_and_rate_limit：用过/过期不能验证，限频429。
-- [ ] test_revoked_link_fails：旧轮换/撤销token拒绝。
-- [ ] test_session_bound_to_attempt：不能换ID读另一考次。
-- [ ] test_invalid_token_no_email_leak：无效token不泄露完整邮箱。
-- [ ] test_started_exam_reverify_before_deadline：已开考且deadline未到时可重新核验，即使开考有效期已过。
+- [x] test_unverified_no_questions：未验证响应无试题。
+- [x] test_code_single_use_and_rate_limit：用过/过期不能验证，限频429。
+- [x] test_revoked_link_fails：旧轮换/撤销token拒绝。
+- [x] test_session_bound_to_attempt：不能换ID读另一考次。
+- [x] test_invalid_token_no_email_leak：无效token不泄露完整邮箱。
+- [x] test_started_exam_reverify_before_deadline：已开考且deadline未到时可重新核验，即使开考有效期已过。
 
 **验证：** `python scripts/compose.py exec -T api python -m pytest tests/integration/test_candidate_access.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t24-verification.md。
+
+T24 完成说明：10 条候选人核验集成用例；Mailpit 实收、限频、回滚、过期、轮换和会话隔离已验证。T25 实现开考、答题、交卷。
 
 ### T25 服务端计时、答题保存和统一提交
 
@@ -423,4 +427,4 @@ Linux把%CD%改为$PWD。容器源码只读、schema经stdout由宿主保存，�
 1. 读AGENTS→当前handoff→本计划当前任务→对应实施契约与实际代码；检查Git未提交修改。仅被采用的原型业务进入一期。
 2. 01管业务与期次，03管模块/事务/事件，04管数据语义，05管wire契约与manifest，06管准入准出；10管真实目录。DATABASE由ORM生成，OpenAPI由实际应用导出，不手工复制三份字段字典。
 3. 计划源在用户指定Obsidian开发计划目录，仓库09为同步副本（仅相对链接不同）；不再独立追加另一套进度。外层续接和阅读入口只链接当前仓库文档。旧计划和旧检查点归档，不删历史证据。
-4. 当前实施阶段尚未完成T24及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。
+4. 当前实施阶段尚未完成T25及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。

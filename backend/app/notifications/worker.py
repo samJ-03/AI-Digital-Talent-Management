@@ -39,12 +39,12 @@ def close_exhausted_notification(uow, job):
         outcome = 'delivery_failed'
     event.private_payload_ciphertext = None
     event.lease_until = None
-    if attempt.state == 'not_started' and attempt.invite_status == 'pending':
+    if notice.purpose == 'exam_invite' and attempt.state == 'not_started' and attempt.invite_status == 'pending':
         attempt.invite_status = outcome
 
 
 class NotificationDispatch:
-    """Convert each pending exam invitation into one persistent ID-only job."""
+    """Convert pending recruitment email into persistent ID-only jobs."""
 
     def __init__(self, uow_factory=make_uow):
         self.uow_factory = uow_factory
@@ -57,7 +57,7 @@ class NotificationDispatch:
                 OutboxEvent.event_type == 'notification.send',
                 OutboxEvent.aggregate_type == 'notification',
                 OutboxEvent.state == 'pending', OutboxEvent.next_attempt_at <= utc_naive(Clock().now()),
-                OutboxEvent.payload_refs['mode'].as_string().in_(['automatic', 'manual', 'override', 'resend']),
+                OutboxEvent.payload_refs['mode'].as_string().in_(['automatic', 'manual', 'override', 'resend', 'verify_code']),
             ).order_by(OutboxEvent.id).limit(limit).with_for_update(skip_locked=True)))
             for event in events:
                 notice_id = event.aggregate_id
@@ -91,6 +91,10 @@ class NotificationSendHandler:
             event = locked_event(uow, notice)
             if event is None or event.payload_refs.get('attempt_id') != attempt.id or event.payload_refs.get('notification_id') != notice.id:
                 return lambda *_: TerminalJobFailure('INVALID_OUTPUT')
+            verification = notice.purpose == 'verify_code'
+            allowed_modes = {'verify_code'} if verification else {'automatic', 'manual', 'override', 'resend'}
+            if event.payload_refs.get('mode') not in allowed_modes:
+                return lambda *_: TerminalJobFailure('INVALID_OUTPUT')
             now = utc_naive(Clock().now())
             if notice.status == 'sending' or event.state == 'processing':
                 result = DeliveryResult('unknown', error_code='SMTP_DELIVERY_UNKNOWN')
@@ -100,13 +104,13 @@ class NotificationSendHandler:
                 result = DeliveryResult('accepted', notice.provider_message_id)
             elif notice.status == 'unknown':
                 result = DeliveryResult('unknown', error_code='SMTP_DELIVERY_UNKNOWN')
-            elif (invitation_stopped(uow.session, opening, event) or application.ended_at
+            elif not verification and (invitation_stopped(uow.session, opening, event) or application.ended_at
                   or application.relationship_state != 'active' or application.canonical_application_id
                   or application.current_round != attempt.round_no or application.stage in {'hired', 'rejected', 'withdrawn'}):
                 result = DeliveryResult('cancelled', error_code='INVITATION_REVOKED')
-            elif attempt.state != 'not_started':
+            elif not verification and attempt.state != 'not_started':
                 result = DeliveryResult('cancelled')
-            elif attempt.valid_until <= now or event.expires_at is None or event.expires_at <= now:
+            elif not verification and (attempt.valid_until <= now or event.expires_at is None or event.expires_at <= now):
                 result = DeliveryResult('cancelled', error_code='INVITATION_EXPIRED')
             elif notice.status == 'failed':
                 result = DeliveryResult('failed', error_code=notice.last_error_code)
@@ -116,7 +120,8 @@ class NotificationSendHandler:
                 try:
                     request = self.delivery.prepare(uow.session, notice, event, attempt, application, opening, config)
                 except DomainError as exc:
-                    result = DeliveryResult('failed', error_code=exc.code)
+                    state = 'cancelled' if exc.code == 'VERIFICATION_EXPIRED' else 'failed'
+                    result = DeliveryResult(state, error_code=exc.code)
                 except ValueError:
                     result = DeliveryResult('failed', error_code='INVALID_OUTPUT')
                 else:
@@ -146,7 +151,7 @@ class NotificationSendHandler:
             event = locked_event(uow, notice)
             if event is None:
                 return TerminalJobFailure('INVALID_OUTPUT')
-            latest = uow.session.scalar(select(Notification.id).where(
+            latest = notice.purpose == 'exam_invite' and uow.session.scalar(select(Notification.id).where(
                 Notification.attempt_id == attempt.id, Notification.purpose == 'exam_invite',
             ).order_by(Notification.id.desc()).limit(1).with_for_update()) == notice.id
             # A resend or revoke may have won while a preflight failure was being finalized.

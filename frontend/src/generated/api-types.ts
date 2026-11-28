@@ -805,6 +805,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/candidate/access/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange
+         * @description API-064: accept the email link and return masked verification metadata.
+         */
+        post: operations["exchange_api_v1_candidate_access_exchange_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidate/access/send-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Code
+         * @description API-065: enqueue one code for the frozen email using the verification cookie.
+         */
+        post: operations["send_code_api_v1_candidate_access_send_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidate/access/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description API-066: consume the code and set an exam-only session cookie.
+         */
+        post: operations["verify_api_v1_candidate_access_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -1184,6 +1244,17 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Ack
+         * @description Report that a verification message was queued.
+         */
+        Ack: {
+            /**
+             * Acknowledged
+             * @default true
+             */
+            acknowledged: boolean;
+        };
+        /**
          * AddCandidates
          * @description 只接受人才库选择，不允许客户端设置招聘阶段。
          */
@@ -1196,6 +1267,22 @@ export interface components {
              * @constant
              */
             source: "talent_pool";
+        };
+        /** ApiEnvelope[Ack] */
+        ApiEnvelope_Ack_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["Ack"];
+            /** Request Id */
+            request_id: string;
         };
         /** ApiEnvelope[AttemptView] */
         ApiEnvelope_AttemptView_: {
@@ -1290,6 +1377,22 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["EvaluationDetail"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[ExamSessionView] */
+        ApiEnvelope_ExamSessionView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["ExamSessionView"];
             /** Request Id */
             request_id: string;
         };
@@ -1645,6 +1748,22 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** ApiEnvelope[VerificationContext] */
+        ApiEnvelope_VerificationContext_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["VerificationContext"];
+            /** Request Id */
+            request_id: string;
+        };
         /** ApiEnvelope[WorkflowView] */
         ApiEnvelope_WorkflowView_: {
             /**
@@ -1983,6 +2102,11 @@ export interface components {
             version: number;
         };
         /**
+         * EmptyCommand
+         * @description Reject any caller-selected recipient, attempt or candidate ID.
+         */
+        EmptyCommand: Record<string, never>;
+        /**
          * EvaluationAccepted
          * @description 异步受理结果同时提供冻结评估ID。
          */
@@ -2070,6 +2194,24 @@ export interface components {
             resume_version_id?: number | null;
             /** Reason */
             reason: string;
+        };
+        /**
+         * ExamSessionView
+         * @description Minimal candidate session projection; no paper content before exam start.
+         */
+        ExamSessionView: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** State */
+            state: string;
+        };
+        /**
+         * ExchangeCommand
+         * @description An invitation token copied from the link fragment into a POST body.
+         */
+        ExchangeCommand: {
+            /** Invitation Token */
+            invitation_token: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3187,6 +3329,29 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * VerificationContext
+         * @description Public metadata without the opaque cookie or full email address.
+         */
+        VerificationContext: {
+            /** Id */
+            id: string;
+            /** Masked Email */
+            masked_email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * VerifyCommand
+         * @description A six-digit email verification code, including any leading zero.
+         */
+        VerifyCommand: {
+            /** Code */
+            code: string;
         };
         /**
          * WorkflowView
@@ -4781,6 +4946,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelope_AttemptView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exchange_api_v1_candidate_access_exchange_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_VerificationContext_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_code_api_v1_candidate_access_send_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmptyCommand"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_Ack_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_v1_candidate_access_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_ExamSessionView_"];
                 };
             };
             /** @description Validation Error */
