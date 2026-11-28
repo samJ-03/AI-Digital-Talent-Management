@@ -42,14 +42,14 @@
 
 ## 3. 剩余核心顺序与最小操作入口
 
-立即下一业务任务是T23。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
+立即下一业务任务是T24。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
 
 |任务|状态|真实依赖|交付|
 |---|---|---|---|
 |T38a|本轮建立基础|现行已实现API|OpenAPI导出与manifest检查，未实现/二期明确标识|
 |T28a/T29a|待做|T05/T11/T12/T14～T19|基本账号/岗位/人才查询、登录、岗位/试卷准备、导入/评估页面|
 |T22|已验证|T19/T21/T11/T10|资格门、唯一考次、冻结邀请与通知/Outbox|
-|T23|待做|T22/T10/T06|真实Mailpit投递、unknown与显式重发|
+|T23|已验证|T22/T10/T06|真实Mailpit投递、unknown与显式重发|
 |T24/T25|待做|T23/T11/T06|候选人核验、服务端计时/保存/统一交卷|
 |T28b/T29b|待做|对应T22～T25产物|考次读取、邀请操作、候选人考试页面|
 |T26/T27|待做|T25/T09、T19|客观分/人工复核/正式报告、HR招聘决定|
@@ -80,7 +80,7 @@ G1初次部署允许受控CLI创建管理员、合成示范资料和发布模型
 |profile.index（可选）|IndexRecovery|ProfileIndexHandler|模型代际+profile/hash；不阻塞一期匹配|
 |invite.scan|岗位开关false→true|T22邀请消费者|只扫描从未邀考首次auto_allowed；不能复活revoked|
 |invitation.evaluate.requested|T21有效当前匹配finalize同事务|T22邀请消费者|每run唯一；只对有效当前首次自动评估产出|
-|notification.send（待T23实际投递）|邀考/验证码命令|通知处理器|同事务enqueue固定引用；SMTP未知不自动盲发|
+|notification.send|邀考/验证码命令|通知处理器|同事务enqueue固定引用；SMTP未知不自动盲发|
 |exam.grade（T25/T26待接）|统一submit_once|评分处理器|attempt+submission_revision；只首次交卷排队|
 
 恢复扫描只做本领域前提恢复；runtime负责交付/租约，不作招聘判断。T30不新增resume_pipeline万能入口。
@@ -144,11 +144,12 @@ T22 完成说明：考次及通知待发记录已验证；实际发信和重发�
 **Produces / 类与函数签名：**
 
 ~~~text
-NotificationDelivery.send(self, notification_id: int) -> DeliveryResult
+NotificationDelivery.prepare(...) -> tuple[MailConnection, MailMessage]
+NotificationDelivery.send(self, connection, message) -> DeliveryResult
 InvitationResendService.resend(self, actor: ActorContext, attempt_id: int, reason: str) -> NotificationView
 InvitationTokenService.rotate(self, uow: SqlAlchemyUow, attempt_id: int) -> EncryptedTokenPayload
 NotificationSendHandler.prepare(self, lease: JobLease) -> Callable[[SqlAlchemyUow, BackgroundJob], ResultRef | TerminalJobFailure]
-NotificationSendHandler.finalization_context(self) -> ContextManager
+NotificationDispatch.consume_due(self, limit: int = 100) -> int
 ~~~
 
 **类型与规则：** NotificationView={id,attempt_id,purpose,status,mail_config_id,attempt_count,error_code?}; EncryptedTokenPayload={token_hash,ciphertext,expires_at}，仅敏感outbox短存；首次冻结active邮件修订，停用转待办，显式resend取新active修订并记新通知。
@@ -158,13 +159,15 @@ NotificationSendHandler.finalization_context(self) -> ContextManager
 
 **必须通过的失败/竞争场景：**
 
-- [ ] test_pause_before_send_revokes：发前暂停→notification.cancelled＋invite.revoked。
-- [ ] test_timeout_after_accept_unknown：接受后超时unknown不盲重发。
-- [ ] test_resend_same_attempt_rotates_token：未开考换token但考次不变。
-- [ ] test_no_token_in_logs：token/验证码不入日志。
-- [ ] test_mailpit_invitation_contents：岗位、时限、专属链接正确。
+- [x] test_pause_before_send_revokes：发前暂停→notification.cancelled＋invite.revoked。
+- [x] test_timeout_after_accept_unknown：接受后超时unknown不盲重发。
+- [x] test_resend_same_attempt_rotates_token：未开考换token但考次不变。
+- [x] test_no_token_in_logs：token/验证码不入日志。
+- [x] test_mailpit_invitation_contents：岗位、时限、专属链接正确。
 
 **验证：** `python scripts/compose.py exec -T api python -m pytest tests/integration/test_invitation_delivery.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t23-verification.md。
+
+T23 完成说明：Mailpit 实收、暂停和重开、租约丢失、显式重发及同键重试均已验证；候选人核验归 T24。
 
 ### T24 候选人入口、邮箱核验与考次会话
 
@@ -420,4 +423,4 @@ Linux把%CD%改为$PWD。容器源码只读、schema经stdout由宿主保存，�
 1. 读AGENTS→当前handoff→本计划当前任务→对应实施契约与实际代码；检查Git未提交修改。仅被采用的原型业务进入一期。
 2. 01管业务与期次，03管模块/事务/事件，04管数据语义，05管wire契约与manifest，06管准入准出；10管真实目录。DATABASE由ORM生成，OpenAPI由实际应用导出，不手工复制三份字段字典。
 3. 计划源在用户指定Obsidian开发计划目录，仓库09为同步副本（仅相对链接不同）；不再独立追加另一套进度。外层续接和阅读入口只链接当前仓库文档。旧计划和旧检查点归档，不删历史证据。
-4. 当前实施阶段尚未完成T23及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。
+4. 当前实施阶段尚未完成T24及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。

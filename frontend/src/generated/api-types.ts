@@ -745,6 +745,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exam-attempts/{attempt_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend
+         * @description API-061: explicitly replace the candidate link and queue another delivery.
+         */
+        post: operations["resend_api_v1_exam_attempts__attempt_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exam-attempts/{attempt_id}/revoke": {
         parameters: {
             query?: never;
@@ -1382,6 +1402,22 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["MergeResult"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[NotificationView] */
+        ApiEnvelope_NotificationView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["NotificationView"];
             /** Request Id */
             request_id: string;
         };
@@ -2409,6 +2445,26 @@ export interface components {
             paper_version_id: number;
             /** Evaluation Run Id */
             evaluation_run_id: number;
+        };
+        /**
+         * NotificationView
+         * @description HR delivery projection with no email address, message body, or credentials.
+         */
+        NotificationView: {
+            /** Id */
+            id: string;
+            /** Attempt Id */
+            attempt_id: string;
+            /** Purpose */
+            purpose: string;
+            /** Status */
+            status: string;
+            /** Mail Config Id */
+            mail_config_id: string;
+            /** Attempt Count */
+            attempt_count: number;
+            /** Error Code */
+            error_code?: string | null;
         };
         /**
          * Option
@@ -4614,6 +4670,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelope_AttemptView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_api_v1_exam_attempts__attempt_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__assessment__invitation_schemas__ReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_NotificationView_"];
                 };
             };
             /** @description Validation Error */

@@ -1,8 +1,9 @@
 """HR invitation endpoints; neither token nor delivery secrets reach the response."""
 from fastapi import APIRouter, Depends, Header, Path, Request, Response
 
-from app.assessment.invitation_schemas import AttemptView, InvitationRequest, NewRoundRequest, ReasonCommand
+from app.assessment.invitation_schemas import AttemptView, InvitationRequest, NewRoundRequest, NotificationView, ReasonCommand
 from app.assessment.invitation_service import InvitationService
+from app.assessment.resend_service import InvitationResendService
 from app.core.types import ApiEnvelope
 from app.identity.router import expected_version, require_staff_write
 
@@ -27,6 +28,16 @@ def issue(cmd: InvitationRequest, request: Request, response: Response, applicat
           idempotency_key: str | None = Header(default=None), actor=Depends(require_staff_write)):
     """API-059: prepare a single attempt and its delivery request."""
     return envelope(request, response, service(request, idempotency_key).issue(actor, application_id, cmd))
+
+
+@router.post('/exam-attempts/{attempt_id}/resend', status_code=202, response_model=ApiEnvelope[NotificationView])
+def resend(cmd: ReasonCommand, request: Request, response: Response, attempt_id: int = Path(gt=0),
+           idempotency_key: str | None = Header(default=None), actor=Depends(require_staff_write)):
+    """API-061: explicitly replace the candidate link and queue another delivery."""
+    runtime = request.app.state.identity
+    value = InvitationResendService(runtime.uow_factory, idempotency_key, runtime.settings).resend(actor, attempt_id, cmd.reason)
+    response.headers['Cache-Control'] = 'private, no-store'
+    return ApiEnvelope(data=value, request_id=request.state.request_id)
 
 
 @router.post('/exam-attempts/{attempt_id}/revoke', response_model=ApiEnvelope[AttemptView])

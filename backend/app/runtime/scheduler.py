@@ -34,6 +34,9 @@ class LeaseRecovery:
                         continue
                 if job.attempt_count>=BackgroundJobService.MAX_ATTEMPTS:
                     job.state='failed';job.error_code='ATTEMPT_LIMIT';job.lease_owner=None;job.lease_until=None;job.next_run_at=None
+                    if job.job_type=='notification.send':
+                        from app.notifications.worker import close_exhausted_notification
+                        close_exhausted_notification(uow,job)
                     recovered+=1
                     continue
                 job.state='queued';job.lease_owner=None;job.lease_until=None;job.next_run_at=now
@@ -75,6 +78,8 @@ def main():
     from app.evaluation.match_worker import MatchDispatch
     from app.search.worker import IndexRecovery
     from app.assessment.invitation_dispatch import InvitationDispatch
+    from app.notifications.worker import NotificationDispatch
+    notices=NotificationDispatch()
     invites=InvitationDispatch(Settings.load())
     engine=create_engine(Settings.load().database_url.get_secret_value(),pool_pre_ping=True)
     stop=threading.Event()
@@ -91,6 +96,7 @@ def main():
                 IndexRecovery().recover(100)
                 MatchDispatch().consume_due(100)
                 invites.consume_due()
+                notices.consume_due()
                 OutboxDispatcher(publisher=publish_job).dispatch_due(100)
                 stop.wait(3)
     finally: engine.dispose()

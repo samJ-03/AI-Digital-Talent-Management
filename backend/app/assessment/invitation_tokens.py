@@ -28,6 +28,16 @@ class InvitationTokenService:
         attempt = uow.session.get(ExamAttempt, attempt_id)
         if attempt is None or attempt.invitation_token_hash or self.cipher is None:
             raise DomainError('INVITATION_TOKEN_UNAVAILABLE', 409, '无法建立考次入口')
+        return self._replace(attempt)
+
+    def rotate(self, uow, attempt_id: int) -> EncryptedTokenPayload:
+        """Invalidate the previous secret while preserving the attempt and its expiry."""
+        attempt = uow.session.get(ExamAttempt, attempt_id)
+        if attempt is None or not attempt.invitation_token_hash or self.cipher is None:
+            raise DomainError('INVITATION_TOKEN_UNAVAILABLE', 409, '无法轮换考次入口')
+        return self._replace(attempt)
+
+    def _replace(self, attempt):
         token = token_urlsafe(32)
         digest = sha256(token.encode()).hexdigest()
         payload = EncryptedTokenPayload(digest, self.cipher.encrypt(token), attempt.valid_until)

@@ -169,6 +169,9 @@ class BackgroundJobService:
             job.state='retry' if retryable and job.attempt_count<self.MAX_ATTEMPTS else 'failed'
             job.error_code=error_code;job.lease_owner=None;job.lease_until=None
             job.next_run_at=utc_naive(self.clock.now())+timedelta(seconds=15*2**(job.attempt_count-1)) if job.state=='retry' else None
+            if job.state=='failed' and job.job_type=='notification.send':
+                from app.notifications.worker import close_exhausted_notification
+                close_exhausted_notification(uow,job)
             uow.commit()
 
 class JobRunner:

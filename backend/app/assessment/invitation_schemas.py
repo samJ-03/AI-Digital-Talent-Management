@@ -33,6 +33,18 @@ class NewRoundRequest(ReasonCommand):
     evaluation_run_id: PositiveInt
 
 
+class NotificationView(BaseModel):
+    """HR delivery projection with no email address, message body, or credentials."""
+
+    id: str
+    attempt_id: str
+    purpose: str
+    status: str
+    mail_config_id: str
+    attempt_count: int
+    error_code: str | None = None
+
+
 class AttemptView(BaseModel):
     """Authorized exam projection without token or encrypted payload."""
 

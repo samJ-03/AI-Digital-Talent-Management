@@ -26,6 +26,21 @@ from app.talents.identity_resolver import CanonicalResolver
 from app.talents.models import Candidate
 
 
+def queue_invitation(uow, attempt, config_id, key, mode, now, token):
+    """Create the notification and its private outbox handoff in the caller's transaction."""
+    session = uow.session
+    notice = Notification(attempt_id=attempt.id, event_key=key, purpose='exam_invite',
+                          recipient_snapshot=attempt.email_snapshot, mail_config_id=config_id)
+    session.add(notice)
+    session.flush()
+    session.add(OutboxEvent(event_type='notification.send', aggregate_type='notification',
+                            aggregate_id=notice.id, event_key=key,
+                            payload_refs={'notification_id': notice.id, 'attempt_id': attempt.id, 'mode': mode},
+                            private_payload_ciphertext=token.ciphertext, expires_at=token.expires_at,
+                            next_attempt_at=now, state='pending'))
+    return notice
+
+
 class InvitationService(HrServiceBase):
     """Own the exam attempt, invite audit, and durable handoff to delivery."""
 
@@ -118,15 +133,7 @@ class InvitationService(HrServiceBase):
         session.flush()
         token = self.tokens.issue(uow, row.id)
         key = f'exam-invite:{row.id}'
-        notice = Notification(attempt_id=row.id, event_key=key, purpose='exam_invite',
-                              recipient_snapshot=row.email_snapshot, mail_config_id=active[0].id)
-        session.add(notice)
-        session.flush()
-        session.add(OutboxEvent(event_type='notification.send', aggregate_type='notification',
-                                aggregate_id=notice.id, event_key=key,
-                                payload_refs={'notification_id': notice.id, 'attempt_id': row.id, 'mode': mode},
-                                private_payload_ciphertext=token.ciphertext, expires_at=token.expires_at,
-                                next_attempt_at=now, state='pending'))
+        queue_invitation(uow, row, active[0].id, key, mode, now, token)
         app.current_round = round_no
         if app.stage == 'evaluating':
             app.stage = 'assessment'

@@ -1018,7 +1018,18 @@
       "path": "/api/v1/exam-attempts/{id}/resend",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/exam-attempts/{attempt_id}/resend",
+      "response_fields": [
+        "attempt_count",
+        "attempt_id",
+        "error_code",
+        "id",
+        "mail_config_id",
+        "purpose",
+        "status"
+      ],
+      "nested_response_fields": {}
     },
     {
       "id": "API-062",
