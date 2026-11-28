@@ -59,7 +59,11 @@ class CandidateSessionStore:
 
     def require(self, session_id: str) -> ActorContext:
         """Resolve the single permitted attempt, rechecking revocation and rotation in MySQL."""
-        attempt_id, digest = self.store.bindings('exam', session_id)
+        attempt_id, digest = self.binding(session_id)
         with self.uow_factory() as uow:
             _, app = bound_attempt(uow.session, attempt_id, digest)
             return ActorContext('candidate', candidate_id=app.candidate_id, attempt_id=attempt_id)
+
+    def binding(self, session_id: str) -> tuple[int, str]:
+        """Resolve the opaque credential for services that recheck it in their SQL transaction."""
+        return self.store.bindings('exam', session_id)

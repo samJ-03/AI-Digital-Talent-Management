@@ -19,6 +19,7 @@ from app.ai_runtime.router import AiRuntime,router as ai_router
 from app.assessment.paper_router import router as paper_router
 from app.assessment.invitation_router import router as invitation_router
 from app.assessment.candidate_access_router import router as candidate_access_router
+from app.assessment.candidate_exam_router import router as candidate_exam_router
 from app.jobs.router import router as jobs_router
 from app.notifications.router import MailRuntime,router as mail_router
 from app.core.request_context import request_id_context
@@ -66,6 +67,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(paper_router)
     app.include_router(invitation_router)
     app.include_router(candidate_access_router)
+    app.include_router(candidate_exam_router)
     app.include_router(jobs_router)
     app.include_router(evaluation_router)
     app.include_router(search_router)

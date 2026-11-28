@@ -42,7 +42,7 @@
 
 ## 3. 剩余核心顺序与最小操作入口
 
-立即下一业务任务是T25。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
+立即下一业务任务是T26。T28/T29按a/b/c跟随交付，不等待所有后端后一次补界面：
 
 |任务|状态|真实依赖|交付|
 |---|---|---|---|
@@ -51,7 +51,7 @@
 |T22|已验证|T19/T21/T11/T10|资格门、唯一考次、冻结邀请与通知/Outbox|
 |T23|已验证|T22/T10/T06|真实Mailpit投递、unknown与显式重发|
 |T24|已验证|T23/T05|候选人入口、邮箱核验、考次会话|
-|T25|待做|T24/T11/T06|服务端计时、答题保存、统一交卷|
+|T25|已验证|T24/T11/T06|服务端计时、答题保存、统一交卷|
 |T28b/T29b|待做|对应T22～T25产物|考次读取、邀请操作、候选人考试页面|
 |T26/T27|待做|T25/T09、T19|客观分/人工复核/正式报告、HR招聘决定|
 |T28c/T29c|待做|T26/T27|评分与招聘读取、复核/推进页面|
@@ -82,7 +82,7 @@ G1初次部署允许受控CLI创建管理员、合成示范资料和发布模型
 |invite.scan|岗位开关false→true|T22邀请消费者|只扫描从未邀考首次auto_allowed；不能复活revoked|
 |invitation.evaluate.requested|T21有效当前匹配finalize同事务|T22邀请消费者|每run唯一；只对有效当前首次自动评估产出|
 |notification.send|邀考/验证码命令|通知处理器|同事务enqueue固定引用；SMTP未知不自动盲发|
-|exam.grade（T25/T26待接）|统一submit_once|评分处理器|attempt+submission_revision；只首次交卷排队|
+|exam.grade|统一submit_once|T26消费并调用评分处理器|attempt+submission_revision；只首次交卷写入耐久事件|
 
 恢复扫描只做本领域前提恢复；runtime负责交付/租约，不作招聘判断。T30不新增resume_pipeline万能入口。
 
@@ -218,6 +218,7 @@ T24 完成说明：10 条候选人核验集成用例；Mailpit 实收、限频�
 **文件：**
 
 - Create: `backend/app/assessment/exam_service.py`
+- Create: `backend/app/assessment/exam_schemas.py`
 - Create: `backend/app/assessment/answer_service.py`
 - Create: `backend/app/assessment/candidate_exam_router.py`
 - Create: `backend/app/assessment/deadline_service.py`
@@ -228,29 +229,32 @@ T24 完成说明：10 条候选人核验集成用例；Mailpit 实收、限频�
 **Produces / 类与函数签名：**
 
 ~~~text
-ExamService.get(self, actor: ActorContext) -> CandidateExamView
-ExamService.start(self, actor: ActorContext, acknowledged: bool) -> CandidatePaperView
-AnswerService.save(self, actor: ActorContext, item_id: int, cmd: AnswerSave) -> AnswerReceipt
-ExamService.submit(self, actor: ActorContext, reason: str = "manual") -> SubmissionReceipt
+ExamService.get(self, binding: tuple[int, str]) -> CandidateExamView | CandidatePaperView
+ExamService.start(self, binding: tuple[int, str], acknowledged: bool) -> CandidatePaperView
+AnswerService.save(self, binding: tuple[int, str], item_id: int, command: AnswerSave) -> AnswerReceipt
+ExamService.submit(self, binding: tuple[int, str]) -> SubmissionReceipt
 DeadlineService.submit_due(self, now: datetime, limit: int) -> int
-ExamService.receipt(self, actor: ActorContext) -> SubmissionReceipt
+DeadlineService.expire_unopened(self, now: datetime, limit: int) -> int
+ExamService.receipt(self, binding: tuple[int, str]) -> SubmissionReceipt
 ~~~
 
 **类型与规则：** AnswerSave={answer,expected_revision}; CandidatePaperView/AnswerReceipt见05；start锁attempt并全题建空行revision=0；保存CAS，服务端deadline判断；统一submit_once内部函数供submit与DeadlineService共用，只有首次投评分事件。
 
 
-**本轮补齐的实施边界：** submission.py拥有submit_once(uow,attempt,now,reason)->SubmissionReceipt，manual/timeout共用同一幂等提交；仅首次enqueue exam.grade。Modify runtime/scheduler.py接DeadlineService，不能靠GET或浏览器计时推进。
+**本轮补齐的实施边界：** submission.py拥有submit_once(uow,attempt,now,reason)->SubmissionReceipt，manual/timeout共用同一幂等提交；仅首次写入 exam.grade 领域事件，由 T26 消费并入评分队列。Modify runtime/scheduler.py接DeadlineService，不能靠GET或浏览器计时推进。
 
 **必须通过的失败/竞争场景：**
 
-- [ ] test_start_twice_same_deadline：重复开始不重置时间。
-- [ ] test_first_save_revision_zero：expected_revision=0首次成功。
-- [ ] test_save_conflict_409：双设备旧版本保存拒绝。
-- [ ] test_deadline_submit_without_browser：浏览器关闭照样超时交卷。
-- [ ] test_submit_vs_timeout_one_event：并发提交只冻结一次。
-- [ ] test_candidates_never_get_answer_key：响应无标准答案。
+- [x] test_start_twice_same_deadline：重复开始不重置时间。
+- [x] test_first_save_revision_zero：expected_revision=0首次成功。
+- [x] test_save_conflict_409：双设备旧版本保存拒绝。
+- [x] test_deadline_submit_without_browser：浏览器关闭照样超时交卷。
+- [x] test_submit_vs_timeout_one_event：并发提交只冻结一次。
+- [x] test_candidates_never_get_answer_key：响应无标准答案。
 
-**验证：** `python scripts/compose.py exec -T api python -m pytest tests/integration/test_exam_lifecycle.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t25-verification.md。
+**验证：** `python scripts/compose.py --profile test run --rm -T --no-deps api python -m pytest backend/tests/integration/test_exam_lifecycle.py -q`；再按本节实际变更运行必要回归，证据保存在artifacts/t25-verification.md。
+
+T25 完成说明：已验证关岗前后、答题类型校验、会话撤销、断线恢复、超时收卷、缺考及竞争只写一条评分事件。T26 接入评分；T29b 接入候选人页面。
 
 ### T26 客观评分、主观建议与正式成绩版本
 
@@ -427,4 +431,4 @@ Linux把%CD%改为$PWD。容器源码只读、schema经stdout由宿主保存，�
 1. 读AGENTS→当前handoff→本计划当前任务→对应实施契约与实际代码；检查Git未提交修改。仅被采用的原型业务进入一期。
 2. 01管业务与期次，03管模块/事务/事件，04管数据语义，05管wire契约与manifest，06管准入准出；10管真实目录。DATABASE由ORM生成，OpenAPI由实际应用导出，不手工复制三份字段字典。
 3. 计划源在用户指定Obsidian开发计划目录，仓库09为同步副本（仅相对链接不同）；不再独立追加另一套进度。外层续接和阅读入口只链接当前仓库文档。旧计划和旧检查点归档，不删历史证据。
-4. 当前实施阶段尚未完成T25及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。
+4. 当前实施阶段尚未完成T26及以后，不能把“文档已经修正”算招聘闭环通过。每次交付更新实际证据/状态与已授权GitHub提交，避免重新询问已确认密钥/地域。

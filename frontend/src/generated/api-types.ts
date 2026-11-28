@@ -865,6 +865,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/candidate/exam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Candidate Exam
+         * @description API-067: view the current attempt, and restore work only while it is active.
+         */
+        get: operations["get_candidate_exam_api_v1_candidate_exam_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidate/exam/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Candidate Exam
+         * @description API-068: acknowledge instructions and initialize the one exam clock.
+         */
+        post: operations["start_candidate_exam_api_v1_candidate_exam_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidate/exam/answers/{paper_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Candidate Answer
+         * @description API-069: save a candidate-owned question against its current answer revision.
+         */
+        put: operations["save_candidate_answer_api_v1_candidate_exam_answers__paper_item_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidate/exam/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Candidate Exam
+         * @description API-070: freeze saved work once and return the receipt.
+         */
+        post: operations["submit_candidate_exam_api_v1_candidate_exam_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidate/exam/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Candidate Receipt
+         * @description API-071: show only submission status and timestamp.
+         */
+        get: operations["get_candidate_receipt_api_v1_candidate_exam_receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -1268,6 +1368,36 @@ export interface components {
              */
             source: "talent_pool";
         };
+        /**
+         * AnswerReceipt
+         * @description Confirm the saved revision so the next edit can use it.
+         */
+        AnswerReceipt: {
+            /** Paper Item Id */
+            paper_item_id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+        };
+        /**
+         * AnswerSave
+         * @description Reject fields outside the candidate answer and its expected revision.
+         */
+        AnswerSave: {
+            /** Answer */
+            answer: components["schemas"]["ChoiceAnswer"] | components["schemas"]["TextAnswer"];
+            /** Expected Revision */
+            expected_revision: number;
+        };
         /** ApiEnvelope[Ack] */
         ApiEnvelope_Ack_: {
             /**
@@ -1281,6 +1411,22 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["Ack"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[AnswerReceipt] */
+        ApiEnvelope_AnswerReceipt_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["AnswerReceipt"];
             /** Request Id */
             request_id: string;
         };
@@ -1329,6 +1475,22 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["BatchDetail"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[CandidatePaperView] */
+        ApiEnvelope_CandidatePaperView_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["CandidatePaperView"];
             /** Request Id */
             request_id: string;
         };
@@ -1700,6 +1862,22 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** ApiEnvelope[SubmissionReceipt] */
+        ApiEnvelope_SubmissionReceipt_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            data: components["schemas"]["SubmissionReceipt"];
+            /** Request Id */
+            request_id: string;
+        };
         /** ApiEnvelope[TalentView] */
         ApiEnvelope_TalentView_: {
             /**
@@ -1745,6 +1923,23 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["TaskView"];
+            /** Request Id */
+            request_id: string;
+        };
+        /** ApiEnvelope[Union[CandidateExamView, CandidatePaperView]] */
+        ApiEnvelope_Union_CandidateExamView__CandidatePaperView__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /**
+             * Message
+             * @default 成功
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["CandidateExamView"] | components["schemas"]["CandidatePaperView"];
             /** Request Id */
             request_id: string;
         };
@@ -1991,6 +2186,79 @@ export interface components {
             job_id?: number | null;
         };
         /**
+         * CandidateExamView
+         * @description Show exam information without questions before start or after time expires.
+         */
+        CandidateExamView: {
+            /** Job Title */
+            job_title: string;
+            /** Paper Name */
+            paper_name: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+            /** State */
+            state: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Instructions */
+            instructions: string;
+        };
+        /**
+         * CandidatePaperItem
+         * @description CandidatePaperItem：题库、试卷与考试中的输入输出数据契约。
+         */
+        CandidatePaperItem: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "single_choice" | "multiple_choice" | "short_answer";
+            /** Stem */
+            stem: string;
+            /** Options */
+            options: components["schemas"]["Option"][] | null;
+            /** Max Score */
+            max_score: string;
+        };
+        /**
+         * CandidatePaperView
+         * @description Expose only the frozen candidate-facing paper and its own answer rows.
+         */
+        CandidatePaperView: {
+            /** Attempt Id */
+            attempt_id: string;
+            /**
+             * State
+             * @default in_progress
+             * @constant
+             */
+            state: "in_progress";
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Deadline At
+             * Format: date-time
+             */
+            deadline_at: string;
+            /** Items */
+            items: components["schemas"]["CandidatePaperItem"][];
+            /** Saved Answers */
+            saved_answers: components["schemas"]["SavedAnswer"][];
+        };
+        /**
          * CapabilityTest
          * @description CapabilityTest：模型配置与受控AI执行中的输入输出数据契约。
          */
@@ -2007,6 +2275,14 @@ export interface components {
             embedding_dimension?: number | null;
             /** Error Code */
             error_code?: string | null;
+        };
+        /**
+         * ChoiceAnswer
+         * @description Selection by frozen option key; an empty selection clears the answer.
+         */
+        ChoiceAnswer: {
+            /** Selected Keys */
+            selected_keys: string[];
         };
         /**
          * Command
@@ -3142,6 +3418,18 @@ export interface components {
             expected_version?: number | null;
         };
         /**
+         * SavedAnswer
+         * @description Restore the candidate's own work on another page load.
+         */
+        SavedAnswer: {
+            /** Paper Item Id */
+            paper_item_id: string;
+            /** Answer */
+            answer: components["schemas"]["ChoiceAnswer"] | components["schemas"]["TextAnswer"] | null;
+            /** Revision */
+            revision: number;
+        };
+        /**
          * SemanticSearchResult
          * @description 故障抛503，不返回degraded空列表伪装成功。
          */
@@ -3166,6 +3454,14 @@ export interface components {
             role_ids: number[];
         };
         /**
+         * StartExam
+         * @description Require explicit acknowledgement of the exam instructions.
+         */
+        StartExam: {
+            /** Acknowledged */
+            acknowledged: boolean;
+        };
+        /**
          * StateCommand
          * @description 支持契约reopen_reason并兼容统一reason；内部归一化。
          */
@@ -3177,6 +3473,27 @@ export interface components {
             action: "open" | "pause" | "close";
             /** Reopen Reason */
             reopen_reason: string;
+        };
+        /**
+         * SubmissionReceipt
+         * @description Confirm receipt without exposing answer content or internal scores.
+         */
+        SubmissionReceipt: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "submitted" | "processing" | "completed";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /**
+             * Submission Reason
+             * @enum {string}
+             */
+            submission_reason: "manual" | "timeout";
         };
         /**
          * TalentFilter
@@ -3283,6 +3600,14 @@ export interface components {
              * Format: email
              */
             test_recipient: string;
+        };
+        /**
+         * TextAnswer
+         * @description Plain text response to a short answer question.
+         */
+        TextAnswer: {
+            /** Text */
+            text: string;
         };
         /**
          * UserCreate
@@ -5054,6 +5379,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_candidate_exam_api_v1_candidate_exam_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_Union_CandidateExamView__CandidatePaperView__"];
+                };
+            };
+        };
+    };
+    start_candidate_exam_api_v1_candidate_exam_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartExam"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_CandidatePaperView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_candidate_answer_api_v1_candidate_exam_answers__paper_item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_AnswerReceipt_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_candidate_exam_api_v1_candidate_exam_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_SubmissionReceipt_"];
+                };
+            };
+        };
+    };
+    get_candidate_receipt_api_v1_candidate_exam_receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_SubmissionReceipt_"];
                 };
             };
         };

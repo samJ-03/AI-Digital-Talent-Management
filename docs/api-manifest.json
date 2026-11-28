@@ -1135,7 +1135,10 @@
       "path": "/api/v1/candidate/exam",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/exam",
+      "response_fields": ["duration_minutes", "instructions", "job_title", "paper_name", "server_time", "state", "valid_until"],
+      "nested_response_fields": {}
     },
     {
       "id": "API-068",
@@ -1143,7 +1146,10 @@
       "path": "/api/v1/candidate/exam/start",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/exam/start",
+      "response_fields": ["attempt_id", "deadline_at", "items", "saved_answers", "server_time", "state"],
+      "nested_response_fields": {}
     },
     {
       "id": "API-069",
@@ -1151,7 +1157,10 @@
       "path": "/api/v1/candidate/exam/answers/{paper_item_id}",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/exam/answers/{paper_item_id}",
+      "response_fields": ["paper_item_id", "revision", "saved_at", "server_time"],
+      "nested_response_fields": {}
     },
     {
       "id": "API-070",
@@ -1159,7 +1168,10 @@
       "path": "/api/v1/candidate/exam/submit",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/exam/submit",
+      "response_fields": ["state", "submission_reason", "submitted_at"],
+      "nested_response_fields": {}
     },
     {
       "id": "API-071",
@@ -1167,7 +1179,10 @@
       "path": "/api/v1/candidate/exam/receipt",
       "phase": "phase1",
       "owner": "assessment",
-      "implemented": false
+      "implemented": true,
+      "actual_path": "/api/v1/candidate/exam/receipt",
+      "response_fields": ["state", "submission_reason", "submitted_at"],
+      "nested_response_fields": {}
     },
     {
       "id": "API-072",
